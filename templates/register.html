@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="auth-layout single">
+  <div class="card auth-card wide">
+    <div class="card-head">
+      <h1>Create a BloodBridge Account</h1>
+      <p class="muted">Register as a voluntary Blood Donor or Hospital/Recipient. Administrator accounts are created only via protected initial setup.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('register_page') }}" class="form-grid" id="registerForm">
+      <div class="form-group">
+        <label for="role">Account Role</label>
+        <select id="role" name="role" required>
+          <option value="donor">Blood Donor</option>
+          <option value="recipient">Recipient / Hospital</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="blood_group">Blood Group</label>
+        <select id="blood_group" name="blood_group" required>
+          {% for bg in blood_groups %}
+            <option value="{{ bg }}">{{ bg }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group full-span">
+        <label for="full_name">Full Name / Hospital Organization</label>
+        <input type="text" id="full_name" name="full_name" required minlength="2" maxlength="100" placeholder="e.g., Priya Sharma or Metro Trauma Center">
+      </div>
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" required placeholder="name@example.org">
+      </div>
+      <div class="form-group">
+        <label for="phone">Contact Phone</label>
+        <input type="text" id="phone" name="phone" required placeholder="+1-555-0199">
+      </div>
+      <div class="form-group">
+        <label for="city">City</label>
+        <input type="text" id="city" name="city" required minlength="2" maxlength="80" placeholder="Seattle">
+      </div>
+      <div class="form-group">
+        <label for="password">Password (min 8 chars)</label>
+        <div class="password-wrap">
+          <input type="password" id="password" name="password" required minlength="8" maxlength="128" placeholder="At least 8 characters">
+          <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('password', this)">Show</button>
+        </div>
+      </div>
+      <div class="form-group full-span">
+        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+      </div>
+    </form>
+
+    <div class="auth-footer">
+      Already registered? <a href="{{ url_for('login_page') }}">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

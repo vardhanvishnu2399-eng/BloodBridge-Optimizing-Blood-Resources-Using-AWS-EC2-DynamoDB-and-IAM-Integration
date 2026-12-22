@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Donors &amp; Scheduling{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">DONOR NETWORK</div>
+    <h1>Donors &amp; Appointment Scheduling</h1>
+    <p class="muted">Coordinate voluntary blood donors, track 56-day donation eligibility, and verify completed donations.</p>
+  </div>
+  {% if current_user.role == 'donor' %}
+    <div class="header-actions">
+      <button type="button" id="availabilityToggleBtn" class="btn {{ 'btn-success' if current_user.is_available else 'btn-outline' }}" onclick="toggleDonorAvailability(this)" data-available="{{ 'true' if current_user.is_available else 'false' }}">
+        {{ 'Available to Donate' if current_user.is_available else 'Marked Unavailable' }}
+      </button>
+    </div>
+  {% endif %}
+</div>
+
+{% if current_user.role == 'donor' %}
+<section class="card mb-2" id="scheduleCard">
+  <div class="card-head">
+    <h2>Schedule a Blood Donation</h2>
+    <p class="muted">Your donation slot will be registered and an SNS confirmation will be logged.</p>
+  </div>
+  <form id="createDonationForm" class="form-grid" onsubmit="submitDonation(event)">
+    <div class="form-group">
+      <label for="donBloodGroup">Blood Group</label>
+      <select id="donBloodGroup" required>
+        {% for bg in blood_groups %}
+          <option value="{{ bg }}" {% if bg == current_user.blood_group %}selected{% endif %}>{{ bg }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="donDate">Preferred Date</label>
+      <input type="date" id="donDate" min="{{ today }}" value="{{ today }}" required>
+    </div>
+    <div class="form-group">
+      <label for="donCenter">Donation Center</label>
+      <select id="donCenter" required>
+        {% for center in blood_centers %}
+          <option value="{{ center }}">{{ center }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="donUnits">Units (1–2)</label>
+      <select id="donUnits" required>
+        <option value="1">1 Unit (Standard Whole Blood)</option>
+        <option value="2">2 Units (Double Red Cell)</option>
+      </select>
+    </div>
+    <div class="form-group full-span">
+      <label for="donNotes">Donor Notes (optional)</label>
+      <input type="text" id="donNotes" maxlength="300" placeholder="Preferred morning/afternoon window or eligibility note">
+    </div>
+    <div class="form-group full-span">
+      <button type="submit" class="btn btn-primary">Schedule Donation Appointment</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+{% if current_user.role in ('donor', 'admin') %}
+<section class="card mb-2">
+  <div class="card-head">
+    <h2>{{ 'My Donation Appointments' if current_user.role == 'donor' else 'All Scheduled & Completed Donations' }}</h2>
+    <p class="muted">Completing an appointment atomically replenishes BloodBridge inventory.</p>
+  </div>
+  {% if donations %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Donor</th>
+            <th>Blood Group</th>
+            <th>Units</th>
+            <th>Date</th>
+            <th>Center</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in donations %}
+            <tr>
+              <td><code>{{ d.donation_id }}</code></td>
+              <td>{{ d.donor_name }}</td>
+              <td><span class="blood-tag">{{ d.blood_group }}</span></td>
+              <td>{{ d.units }}</td>
+              <td>{{ d.scheduled_date }}</td>
+              <td>{{ d.center_name }}</td>
+              <td><span class="status-pill don-{{ d.status|lower }}">{{ d.status }}</span></td>
+              <td class="actions-cell">
+                {% if d.status == 'Scheduled' %}
+                  {% if current_user.role == 'admin' %}
+                    <button type="button" class="btn btn-success btn-xs" onclick="updateDonationStatus('{{ d.donation_id }}', 'complete')">Complete (+Stock)</button>
+                  {% endif %}
+                  <button type="button" class="btn btn-danger btn-xs" onclick="updateDonationStatus('{{ d.donation_id }}', 'cancel')">Cancel</button>
+                {% else %}
+                  <span class="muted small-text">{{ d.status }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted empty-state">No donation appointments scheduled yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-head row-between wrap-gap">
+    <div>
+      <h2>Registered Donor Directory</h2>
+      <p class="muted">Filter donors by blood group, name, or city to identify eligible matches.</p>
+    </div>
+    <div class="inline-controls wrap-gap">
+      <input type="search" id="searchDonorInput" class="search-input" placeholder="Search donor name or city..." oninput="filterDonorDirectory()">
+      <select id="filterDonorBg" onchange="filterDonorDirectory()">
+        <option value="">All Blood Groups</option>
+        {% for bg in blood_groups %}
+          <option value="{{ bg }}">{{ bg }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  {% if donors %}
+    <div class="table-wrap">
+      <table class="data-table" id="donorDirectoryTable">
+        <thead>
+          <tr>
+            <th>Donor Name</th>
+            <th>Blood Group</th>
+            <th>City</th>
+            <th>Last Donation</th>
+            <th>56-Day Eligibility</th>
+            <th>Availability</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for donor in donors %}
+            <tr data-bg="{{ donor.blood_group }}" data-search="{{ (donor.full_name ~ ' ' ~ donor.city ~ ' ' ~ donor.blood_group)|lower }}">
+              <td><strong>{{ donor.full_name }}</strong></td>
+              <td><span class="blood-tag">{{ donor.blood_group }}</span></td>
+              <td>{{ donor.city }}</td>
+              <td>{{ donor.last_donation_date or 'No record yet' }}</td>
+              <td>
+                <span class="status-pill {{ 'status-healthy' if donor.eligible_now else 'status-low' }}">
+                  {{ donor.eligibility_label }}
+                </span>
+              </td>
+              <td>
+                <span class="status-pill {{ 'status-healthy' if donor.is_available else 'status-low' }}">
+                  {{ 'Available' if donor.is_available else 'Unavailable' }}
+                </span>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted empty-state">No registered donors found.</p>
+  {% endif %}
+</section>
+{% endblock %}

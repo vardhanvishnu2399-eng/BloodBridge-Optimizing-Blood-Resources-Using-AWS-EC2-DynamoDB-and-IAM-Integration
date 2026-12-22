@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">{{ current_user.role|upper }} WORKSPACE</div>
+    <h1>Welcome, {{ current_user.full_name }}</h1>
+    <p class="muted">Blood Group: <strong>{{ current_user.blood_group }}</strong> · Hub City: {{ current_user.city }} · Phone: {{ current_user.phone }}</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-outline btn-sm" onclick="openProfileModal()">Edit Profile</button>
+    {% if current_user.role == 'donor' %}
+      <button type="button" id="availabilityToggleBtn" class="btn {{ 'btn-success' if current_user.is_available else 'btn-outline' }}" onclick="toggleDonorAvailability(this)" data-available="{{ 'true' if current_user.is_available else 'false' }}">
+        {{ 'Available to Donate' if current_user.is_available else 'Marked Unavailable' }}
+      </button>
+      <a href="{{ url_for('donors_page') }}#scheduleCard" class="btn btn-primary">Schedule Donation</a>
+    {% elif current_user.role == 'recipient' %}
+      <a href="{{ url_for('requests_page') }}#newRequestCard" class="btn btn-primary">Submit Blood Request</a>
+    {% elif current_user.role == 'admin' %}
+      <a href="{{ url_for('inventory_page') }}" class="btn btn-outline">Manage Inventory</a>
+      <a href="{{ url_for('notifications_page') }}#broadcastCard" class="btn btn-primary">Emergency SNS Broadcast</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if low_stock_items and current_user.role == 'admin' %}
+<div class="emergency-ribbon mb-2" role="status">
+  <div class="emergency-dot"></div>
+  <div class="row-between wrap-gap" style="flex:1;">
+    <div>
+      <strong>Action Required:</strong>
+      {{ low_stock_items|length }} blood group(s) are Low or Critical:
+      {% for item in low_stock_items %}
+        <code>{{ item.blood_group }}: {{ item.units_available }}u</code>
+      {% endfor %}
+    </div>
+    <a href="{{ url_for('notifications_page') }}#broadcastCard" class="ribbon-link">Dispatch SNS Replenishment Alert &rarr;</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="stats-row">
+  <div class="stat-card">
+    <span class="stat-label">Total Stock Units</span>
+    <strong class="stat-num">{{ stats.total_units }}</strong>
+  </div>
+  <div class="stat-card {{ 'stat-warn' if stats.critical_count > 0 else '' }}">
+    <span class="stat-label">Low / Critical Groups</span>
+    <strong class="stat-num">{{ stats.critical_count }}</strong>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Active Requests</span>
+    <strong class="stat-num">{{ stats.pending_requests }}</strong>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Fulfilled Requests</span>
+    <strong class="stat-num">{{ stats.fulfilled_requests }}</strong>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Available Donors</span>
+    <strong class="stat-num">{{ stats.available_donors }}</strong>
+  </div>
+</div>
+
+<section class="card mb-2">
+  <div class="card-head row-between wrap-gap">
+    <div>
+      <div class="eyebrow">BLOODBRIDGE INTELLIGENCE</div>
+      <h2>Resource Optimization Insights</h2>
+      <p class="muted">Real-time supply coverage vs open demand, plus compatible substitute alerts for scarce requests.</p>
+    </div>
+    <div class="tag-row">
+      <span class="status-pill status-healthy">{{ insights.healthy_count }} Healthy</span>
+      <span class="status-pill status-low">{{ insights.low_count }} Low</span>
+      <span class="status-pill status-critical">{{ insights.critical_count }} Critical</span>
+    </div>
+  </div>
+  <div class="insight-summary">
+    <div class="row-between">
+      <span class="small-text"><strong>Open Demand Coverage:</strong> {{ insights.total_units }} total units available vs {{ insights.open_units }} units in active requests</span>
+      <strong>{{ insights.coverage_pct }}%</strong>
+    </div>
+    <div class="stock-meter" aria-hidden="true">
+      <div class="stock-meter-fill fill-healthy" style="width: {{ insights.coverage_pct }}%"></div>
+    </div>
+  </div>
+
+  {% if insights.recommendations %}
+    <div class="insight-list">
+      {% for rec in insights.recommendations %}
+        <div class="insight-item">
+          <div class="row-between wrap-gap">
+            <div>
+              <span class="urgency-pill urgency-{{ rec.urgency|lower }}">{{ rec.urgency }}</span>
+              <strong>{{ rec.hospital_name }}</strong>
+              <span class="muted small-text">(<code>{{ rec.request_id }}</code> · needs {{ rec.units_requested }}u of <strong>{{ rec.blood_group }}</strong>, {{ rec.exact_available }}u exact in stock)</span>
+            </div>
+            <div>
+              {% if rec.alternatives %}
+                <span class="small-text">Compatible alternatives ready:</span>
+                {% for alt in rec.alternatives %}
+                  <span class="compat-chip">{{ alt.blood_group }} ({{ alt.units_available }}u)</span>
+                {% endfor %}
+              {% else %}
+                <span class="status-pill status-critical">Urgent Donor Recruitment Needed</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted small-text mt-1">All open requests currently have sufficient exact-match stock available.</p>
+  {% endif %}
+</section>
+
+<div class="dashboard-grid">
+  <section class="card">
+    <div class="card-head row-between">
+      <div>
+        <h2>Inventory Overview</h2>
+        <p class="muted">Live stock levels across all 8 ABO/Rh groups</p>
+      </div>
+      <a href="{{ url_for('inventory_page') }}" class="btn btn-ghost btn-sm">View All &rarr;</a>
+    </div>
+    <div class="mini-blood-grid">
+      {% for item in inventory %}
+        {% set pct = ((item.units_available / (item.min_threshold * 2)) * 100)|round|int %}
+        {% set clamped_pct = 100 if pct > 100 else (8 if pct < 8 and item.units_available > 0 else pct) %}
+        <div class="mini-blood-tile status-border-{{ item.status|lower }}">
+          <div class="row-between">
+            <strong>{{ item.blood_group }}</strong>
+            <span class="status-pill status-{{ item.status|lower }}">{{ item.status }}</span>
+          </div>
+          <div class="mini-units">{{ item.units_available }} units</div>
+          <div class="stock-meter compact" aria-hidden="true">
+            <div class="stock-meter-fill fill-{{ item.status|lower }}" style="width: {{ clamped_pct }}%"></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head row-between">
+      <div>
+        <h2>Compatibility Finder</h2>
+        <p class="muted">Check compatible donor blood groups &amp; live supply</p>
+      </div>
+    </div>
+    <div class="compat-picker">
+      <label for="dashCompatSelect">Recipient Blood Group</label>
+      <div class="inline-controls">
+        <select id="dashCompatSelect" onchange="lookupCompatibility(this.value, 'dashCompatResults')">
+          {% for bg in blood_groups %}
+            <option value="{{ bg }}" {% if bg == current_user.blood_group %}selected{% endif %}>{{ bg }}</option>
+          {% endfor %}
+        </select>
+        <button type="button" class="btn btn-outline btn-sm" onclick="lookupCompatibility(document.getElementById('dashCompatSelect').value, 'dashCompatResults')">Check</button>
+      </div>
+      <div id="dashCompatResults" class="compat-results"></div>
+    </div>
+  </section>
+</div>
+
+<div class="dashboard-grid">
+  <section class="card">
+    <div class="card-head row-between">
+      <h2>Recent Blood Requests</h2>
+      <a href="{{ url_for('requests_page') }}" class="btn btn-ghost btn-sm">Manage &rarr;</a>
+    </div>
+    {% if recent_requests %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Hospital</th>
+              <th>Group</th>
+              <th>Units</th>
+              <th>Urgency</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent_requests %}
+              <tr>
+                <td><code>{{ r.request_id }}</code></td>
+                <td>{{ r.hospital_name }}</td>
+                <td><span class="blood-tag">{{ r.blood_group }}</span></td>
+                <td>{{ r.units_requested }}</td>
+                <td><span class="urgency-pill urgency-{{ r.urgency|lower }}">{{ r.urgency }}</span></td>
+                <td><span class="status-pill req-{{ r.status|lower }}">{{ r.status }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted empty-state">No blood requests recorded yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head row-between">
+      <h2>Recent SNS Alerts</h2>
+      <a href="{{ url_for('notifications_page') }}" class="btn btn-ghost btn-sm">Full Log &rarr;</a>
+    </div>
+    {% if notifications %}
+      <ul class="notif-list">
+        {% for n in notifications %}
+          <li class="notif-item">
+            <div class="row-between">
+              <span class="event-tag">{{ n.event_type }}</span>
+              <span class="muted small-text">{{ n.delivery_mode }}</span>
+            </div>
+            <strong>{{ n.subject }}</strong>
+            <p class="muted small-text">{{ n.message }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted empty-state">No SNS notifications logged yet.</p>
+    {% endif %}
+  </section>
+</div>
+
+{% if current_user.role in ('admin', 'donor') %}
+<section class="card">
+  <div class="card-head row-between">
+    <div>
+      <h2>{{ 'Upcoming & Recent Donations' if current_user.role == 'admin' else 'My Donation Schedule' }}</h2>
+      <p class="muted">Track scheduled appointments and verified inventory replenishments.</p>
+    </div>
+    <a href="{{ url_for('donors_page') }}" class="btn btn-ghost btn-sm">Open Donors &rarr;</a>
+  </div>
+  {% if recent_donations %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Donor</th>
+            <th>Group</th>
+            <th>Units</th>
+            <th>Scheduled Date</th>
+            <th>Center</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in recent_donations %}
+            <tr>
+              <td><code>{{ d.donation_id }}</code></td>
+              <td>{{ d.donor_name }}</td>
+              <td><span class="blood-tag">{{ d.blood_group }}</span></td>
+              <td>{{ d.units }}</td>
+              <td>{{ d.scheduled_date }}</td>
+              <td>{{ d.center_name }}</td>
+              <td><span class="status-pill don-{{ d.status|lower }}">{{ d.status }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted empty-state">No donation appointments scheduled yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<div id="profileModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+  <div class="modal-backdrop" onclick="closeProfileModal()"></div>
+  <div class="modal-box card">
+    <div class="card-head row-between">
+      <h2 id="profileModalTitle">Update My Profile</h2>
+      <button type="button" class="alert-close" onclick="closeProfileModal()" aria-label="Close">&times;</button>
+    </div>
+    <form id="profileUpdateForm" class="form-stack" onsubmit="submitProfileUpdate(event)">
+      <div class="form-group">
+        <label for="profName">Full Name / Organization</label>
+        <input type="text" id="profName" value="{{ current_user.full_name }}" minlength="2" maxlength="100" required>
+      </div>
+      <div class="form-group">
+        <label for="profPhone">Phone</label>
+        <input type="text" id="profPhone" value="{{ current_user.phone }}" required>
+      </div>
+      <div class="form-group">
+        <label for="profCity">City</label>
+        <input type="text" id="profCity" value="{{ current_user.city }}" minlength="2" maxlength="80" required>
+      </div>
+      <div class="form-group">
+        <label for="profBg">Blood Group</label>
+        <select id="profBg" required>
+          {% for bg in blood_groups %}
+            <option value="{{ bg }}" {% if bg == current_user.blood_group %}selected{% endif %}>{{ bg }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeProfileModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const sel = document.getElementById("dashCompatSelect");
+    if (sel) lookupCompatibility(sel.value, "dashCompatResults");
+  });
+</script>
+{% endblock %}

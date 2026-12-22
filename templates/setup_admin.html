@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Protected Initial Admin Setup{% endblock %}
+
+{% block content %}
+<div class="auth-layout single">
+  <div class="card auth-card wide">
+    <div class="card-head">
+      <div class="eyebrow">One-Time Protected Setup</div>
+      <h1>Initialize BloodBridge Administrator</h1>
+      <p class="muted">
+        This endpoint locks permanently once the first administrator account is created.
+        A valid server-side <code>ADMIN_SETUP_TOKEN</code> is required.
+      </p>
+    </div>
+
+    {% if token_hint %}
+      <div class="alert alert-info">
+        <span>{{ token_hint }}</span>
+      </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('setup_admin_page') }}" class="form-grid">
+      <div class="form-group full-span">
+        <label for="setup_token">Initial Admin Setup Token</label>
+        <input type="password" id="setup_token" name="setup_token" required placeholder="Enter ADMIN_SETUP_TOKEN">
+      </div>
+      <div class="form-group">
+        <label for="full_name">Administrator Name</label>
+        <input type="text" id="full_name" name="full_name" required minlength="2" maxlength="100" placeholder="Dr. Vikram Menon">
+      </div>
+      <div class="form-group">
+        <label for="email">Administrator Email</label>
+        <input type="email" id="email" name="email" required placeholder="admin@bloodbridge.org">
+      </div>
+      <div class="form-group">
+        <label for="phone">Contact Phone</label>
+        <input type="text" id="phone" name="phone" required placeholder="+1-555-0100">
+      </div>
+      <div class="form-group">
+        <label for="city">Primary Hub City</label>
+        <input type="text" id="city" name="city" required placeholder="Seattle">
+      </div>
+      <div class="form-group">
+        <label for="blood_group">Blood Group</label>
+        <select id="blood_group" name="blood_group">
+          {% for bg in blood_groups %}
+            <option value="{{ bg }}" {% if bg == 'O+' %}selected{% endif %}>{{ bg }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="password">Password (min 8 chars)</label>
+        <div class="password-wrap">
+          <input type="password" id="password" name="password" required minlength="8" maxlength="128" placeholder="Strong admin password">
+          <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('password', this)">Show</button>
+        </div>
+      </div>
+      <div class="form-group full-span">
+        <button type="submit" class="btn btn-primary btn-block">Complete Protected Admin Setup</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

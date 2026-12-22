@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card error-card">
+  <div class="error-code">{{ code }}</div>
+  <h1>{{ title }}</h1>
+  <p class="muted">{{ message }}</p>
+  <div class="hero-cta">
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Return Home</a>
+    {% if current_user %}
+      <a href="{{ url_for('dashboard_page') }}" class="btn btn-outline">Go to Dashboard</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+# Python & Virtual Environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment & Local Secrets
+.env
+instance/.secret_key
+instance/.admin_setup_token
+instance/*.tmp
+instance/*.log
+
+# Keep demo_data.json tracked as seed structure or ignore runtime changes if needed
+# instance/demo_data.json
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

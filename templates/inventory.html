@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Blood Inventory{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">RESOURCE TRACKING</div>
+    <h1>Blood Bank Inventory</h1>
+    <p class="muted">Live stock levels across all 8 blood groups with automatic Low/Critical threshold alerts.</p>
+  </div>
+  <div class="header-actions no-print">
+    <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Print Report</button>
+    <button type="button" class="btn btn-outline btn-sm" onclick="window.location.reload()">Refresh Inventory</button>
+  </div>
+</div>
+
+<div class="blood-grid">
+  {% for item in inventory %}
+    {% set pct = ((item.units_available / (item.min_threshold * 2)) * 100)|round|int %}
+    {% set clamped_pct = 100 if pct > 100 else (6 if pct < 6 and item.units_available > 0 else pct) %}
+    <article class="blood-card status-border-{{ item.status|lower }}" data-bg="{{ item.blood_group }}">
+      <div class="blood-card-top">
+        <span class="blood-badge">{{ item.blood_group }}</span>
+        <span class="status-pill status-{{ item.status|lower }}">{{ item.status }}</span>
+      </div>
+      <div class="blood-units"><span class="unit-count">{{ item.units_available }}</span> <span>units</span></div>
+      <div class="stock-meter" aria-hidden="true">
+        <div class="stock-meter-fill fill-{{ item.status|lower }}" style="width: {{ clamped_pct }}%"></div>
+      </div>
+      <div class="blood-meta">
+        <span>Threshold: {{ item.min_threshold }} units</span>
+        <span>{{ item.storage_center }}</span>
+        <span class="muted small-text">Updated by {{ item.updated_by }}</span>
+      </div>
+      {% if current_user.role == 'admin' %}
+        <button
+          type="button"
+          class="btn btn-outline btn-sm btn-block mt-1"
+          onclick="openInventoryModal('{{ item.blood_group }}', {{ item.units_available }}, {{ item.min_threshold }}, '{{ item.storage_center|e }}')">
+          Update Stock
+        </button>
+      {% endif %}
+    </article>
+  {% endfor %}
+</div>
+
+<section class="card mt-2">
+  <div class="card-head">
+    <h2>ABO / Rh Compatibility Matrix</h2>
+    <p class="muted">When an exact blood group is scarce, administrators can allocate compatible donor units safely.</p>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Recipient Group</th>
+          <th>Compatible Donor Blood Groups (Priority Order)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for recipient_bg, donors_list in compatibility.items() %}
+          <tr>
+            <td><span class="blood-tag">{{ recipient_bg }}</span></td>
+            <td>
+              <div class="tag-row">
+                {% for d_bg in donors_list %}
+                  <span class="compat-chip {{ 'exact' if d_bg == recipient_bg else '' }}">{{ d_bg }}</span>
+                {% endfor %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if current_user.role == 'admin' %}
+<div id="inventoryModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="invModalTitle">
+  <div class="modal-backdrop" onclick="closeInventoryModal()"></div>
+  <div class="modal-box card">
+    <div class="card-head row-between">
+      <h2 id="invModalTitle">Update Inventory</h2>
+      <button type="button" class="alert-close" onclick="closeInventoryModal()" aria-label="Close">&times;</button>
+    </div>
+    <form id="inventoryEditForm" class="form-stack" onsubmit="submitInventoryUpdate(event)">
+      <input type="hidden" id="editBg" name="blood_group">
+      <div class="form-group">
+        <label for="editUnits">Units Available</label>
+        <input type="number" id="editUnits" min="0" max="5000" required>
+      </div>
+      <div class="form-group">
+        <label for="editThreshold">Minimum Alert Threshold</label>
+        <input type="number" id="editThreshold" min="1" max="1000" required>
+      </div>
+      <div class="form-group">
+        <label for="editCenter">Storage Center</label>
+        <select id="editCenter" required>
+          {% for center in blood_centers %}
+            <option value="{{ center }}">{{ center }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeInventoryModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Inventory</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Blood Requests{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">EMERGENCY &amp; CLINICAL COORDINATION</div>
+    <h1>Blood Requests</h1>
+    <p class="muted">Submit urgent hospital blood requests, dispatch SNS alerts, and fulfill requests atomically.</p>
+  </div>
+</div>
+
+{% if current_user.role in ('recipient', 'admin') %}
+<section class="card mb-2" id="newRequestCard">
+  <div class="card-head">
+    <h2>Submit New Blood Request</h2>
+    <p class="muted">Urgent and Critical requests automatically trigger an Amazon SNS / simulated emergency alert.</p>
+  </div>
+  <form id="createRequestForm" class="form-grid" onsubmit="submitBloodRequest(event)">
+    <div class="form-group">
+      <label for="reqHospital">Hospital / Care Unit</label>
+      <input type="text" id="reqHospital" required minlength="2" maxlength="120" value="{{ current_user.full_name if current_user.role == 'recipient' else '' }}" placeholder="e.g., City General Trauma ICU">
+    </div>
+    <div class="form-group">
+      <label for="reqBloodGroup">Blood Group Needed</label>
+      <select id="reqBloodGroup" required>
+        {% for bg in blood_groups %}
+          <option value="{{ bg }}">{{ bg }} ({{ inventory_map[bg].units_available if bg in inventory_map else 0 }}u in stock)</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="reqUnits">Units Requested (1–50)</label>
+      <input type="number" id="reqUnits" min="1" max="50" value="2" required>
+    </div>
+    <div class="form-group">
+      <label for="reqUrgency">Urgency Level</label>
+      <select id="reqUrgency" required>
+        {% for level in urgency_levels %}
+          <option value="{{ level }}">{{ level }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group full-span">
+      <label for="reqNotes">Clinical / Dispatch Notes</label>
+      <input type="text" id="reqNotes" maxlength="400" placeholder="Ward, procedure type, or compatibility notes">
+    </div>
+    <div class="form-group full-span">
+      <button type="submit" class="btn btn-primary">Submit Blood Request</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-head row-between wrap-gap">
+    <div>
+      <h2>Request Queue</h2>
+      <p class="muted">Search and filter by status or urgency to prioritize critical cases.</p>
+    </div>
+    <div class="inline-controls wrap-gap">
+      <input type="search" id="searchReqInput" class="search-input" placeholder="Search hospital, group, ID..." oninput="filterTable('requestsTable', 'filterReqStatus', 'filterReqUrgency', 'searchReqInput')">
+      <select id="filterReqStatus" onchange="filterTable('requestsTable', 'filterReqStatus', 'filterReqUrgency', 'searchReqInput')">
+        <option value="">All Statuses</option>
+        <option value="Pending">Pending</option>
+        <option value="Approved">Approved</option>
+        <option value="Fulfilled">Fulfilled</option>
+        <option value="Rejected">Rejected</option>
+        <option value="Cancelled">Cancelled</option>
+      </select>
+      <select id="filterReqUrgency" onchange="filterTable('requestsTable', 'filterReqStatus', 'filterReqUrgency', 'searchReqInput')">
+        <option value="">All Urgencies</option>
+        <option value="Critical">Critical</option>
+        <option value="Urgent">Urgent</option>
+        <option value="Normal">Normal</option>
+      </select>
+    </div>
+  </div>
+
+  {% if requests_list %}
+    <div class="table-wrap">
+      <table class="data-table" id="requestsTable">
+        <thead>
+          <tr>
+            <th>Request ID</th>
+            <th>Hospital / Recipient</th>
+            <th>Group</th>
+            <th>Units</th>
+            <th>Urgency</th>
+            <th>Status</th>
+            <th>Notes</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in requests_list %}
+            <tr data-status="{{ r.status }}" data-urgency="{{ r.urgency }}" data-search="{{ (r.request_id ~ ' ' ~ r.hospital_name ~ ' ' ~ r.recipient_name ~ ' ' ~ r.blood_group ~ ' ' ~ r.notes)|lower }}">
+              <td><code>{{ r.request_id }}</code></td>
+              <td>
+                <strong>{{ r.hospital_name }}</strong>
+                <div class="muted small-text">{{ r.recipient_name }}</div>
+              </td>
+              <td><span class="blood-tag">{{ r.blood_group }}</span></td>
+              <td>{{ r.units_requested }}</td>
+              <td><span class="urgency-pill urgency-{{ r.urgency|lower }}">{{ r.urgency }}</span></td>
+              <td><span class="status-pill req-{{ r.status|lower }}">{{ r.status }}</span></td>
+              <td class="notes-cell">{{ r.notes or '—' }}</td>
+              <td class="actions-cell">
+                {% if current_user.role == 'admin' %}
+                  {% if r.status == 'Pending' %}
+                    <button type="button" class="btn btn-outline btn-xs" onclick="updateRequestStatus('{{ r.request_id }}', 'approve')">Approve</button>
+                  {% endif %}
+                  {% if r.status in ('Pending', 'Approved') %}
+                    <button type="button" class="btn btn-success btn-xs" onclick="updateRequestStatus('{{ r.request_id }}', 'fulfill')">Fulfill</button>
+                    <button type="button" class="btn btn-danger btn-xs" onclick="updateRequestStatus('{{ r.request_id }}', 'reject')">Reject</button>
+                  {% endif %}
+                  {% if r.status != 'Fulfilled' %}
+                    <button type="button" class="btn btn-ghost btn-xs" onclick="deleteRequest('{{ r.request_id }}')">Delete</button>
+                  {% endif %}
+                {% elif current_user.role == 'recipient' and r.recipient_id == current_user.user_id %}
+                  {% if r.status in ('Pending', 'Approved') %}
+                    <button type="button" class="btn btn-danger btn-xs" onclick="updateRequestStatus('{{ r.request_id }}', 'cancel')">Cancel</button>
+                  {% endif %}
+                  {% if r.status in ('Pending', 'Cancelled', 'Rejected') %}
+                    <button type="button" class="btn btn-ghost btn-xs" onclick="deleteRequest('{{ r.request_id }}')">Delete</button>
+                  {% endif %}
+                {% else %}
+                  <span class="muted small-text">Read-only</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted empty-state">No blood requests match your account scope.</p>
+  {% endif %}
+</section>
+{% endblock %}

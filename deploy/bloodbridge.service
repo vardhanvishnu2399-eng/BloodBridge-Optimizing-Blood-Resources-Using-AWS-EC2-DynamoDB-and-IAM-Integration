@@ -1,0 +1,15 @@
+[Unit]
+Description=BloodBridge Gunicorn Application Server
+After=network.target
+
+[Service]
+User=ubuntu
+Group=www-data
+WorkingDirectory=/opt/bloodbridge
+EnvironmentFile=/opt/bloodbridge/.env
+ExecStart=/opt/bloodbridge/.venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,267 @@
+{
+  "users": [
+    {
+      "user_id": "usr-donor-001",
+      "email": "ananya.donor@bloodbridge.org",
+      "full_name": "Ananya Rao",
+      "role": "donor",
+      "blood_group": "O-",
+      "phone": "+1-555-0142",
+      "city": "Seattle",
+      "password_hash": "scrypt:32768:8:1$7larUdz4jMGPKCUn$115872dd607c41a36ce920f6f129bbd1fb6cb4d2ded8beebff67ff33b5ab41b12614164aa02e82757d5dd19abb3ab5e43f65df6e5366666c38efab105e60b4d4",
+      "is_available": true,
+      "last_donation_date": "2026-08-15",
+      "created_at": "2026-12-22T14:24:43Z",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "user_id": "usr-donor-002",
+      "email": "rohan.donor@bloodbridge.org",
+      "full_name": "Rohan Kulkarni",
+      "role": "donor",
+      "blood_group": "A+",
+      "phone": "+1-555-0188",
+      "city": "Bellevue",
+      "password_hash": "scrypt:32768:8:1$7larUdz4jMGPKCUn$115872dd607c41a36ce920f6f129bbd1fb6cb4d2ded8beebff67ff33b5ab41b12614164aa02e82757d5dd19abb3ab5e43f65df6e5366666c38efab105e60b4d4",
+      "is_available": true,
+      "last_donation_date": "2026-09-02",
+      "created_at": "2026-12-22T14:24:43Z",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "user_id": "usr-donor-003",
+      "email": "meera.donor@bloodbridge.org",
+      "full_name": "Meera Nair",
+      "role": "donor",
+      "blood_group": "B+",
+      "phone": "+1-555-0194",
+      "city": "Tacoma",
+      "password_hash": "scrypt:32768:8:1$7larUdz4jMGPKCUn$115872dd607c41a36ce920f6f129bbd1fb6cb4d2ded8beebff67ff33b5ab41b12614164aa02e82757d5dd19abb3ab5e43f65df6e5366666c38efab105e60b4d4",
+      "is_available": false,
+      "last_donation_date": "2026-11-20",
+      "created_at": "2026-12-22T14:24:43Z",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "user_id": "usr-recip-001",
+      "email": "city.hospital@bloodbridge.org",
+      "full_name": "City General Hospital",
+      "role": "recipient",
+      "blood_group": "O-",
+      "phone": "+1-555-0110",
+      "city": "Seattle",
+      "password_hash": "scrypt:32768:8:1$7larUdz4jMGPKCUn$115872dd607c41a36ce920f6f129bbd1fb6cb4d2ded8beebff67ff33b5ab41b12614164aa02e82757d5dd19abb3ab5e43f65df6e5366666c38efab105e60b4d4",
+      "is_available": false,
+      "last_donation_date": "",
+      "created_at": "2026-12-22T14:24:43Z",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "user_id": "usr-recip-002",
+      "email": "stjude.trauma@bloodbridge.org",
+      "full_name": "St. Jude Trauma Care",
+      "role": "recipient",
+      "blood_group": "A+",
+      "phone": "+1-555-0125",
+      "city": "Bellevue",
+      "password_hash": "scrypt:32768:8:1$7larUdz4jMGPKCUn$115872dd607c41a36ce920f6f129bbd1fb6cb4d2ded8beebff67ff33b5ab41b12614164aa02e82757d5dd19abb3ab5e43f65df6e5366666c38efab105e60b4d4",
+      "is_available": false,
+      "last_donation_date": "",
+      "created_at": "2026-12-22T14:24:43Z",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "user_id": "usr-39ca1a3817",
+      "email": "vardhanvishnu2399@gmail.com",
+      "full_name": "vishnuvardhan uppara",
+      "role": "donor",
+      "blood_group": "AB+",
+      "phone": "8618445100",
+      "city": "tirupati",
+      "password_hash": "scrypt:32768:8:1$NhKUMdNbngYmYDbY$1c0c0fd6e944f5fb87cd71f877fd46f4dba646d1c1a789918ce003e0d4efba37500bcec0d07e375c66ad1dce0bd930e58d06d8f7aa457a87a9e2c20c281a4445",
+      "is_available": true,
+      "last_donation_date": "",
+      "created_at": "2026-12-22T17:21:33Z",
+      "updated_at": "2026-12-22T17:21:33Z"
+    }
+  ],
+  "inventory": [
+    {
+      "blood_group": "A+",
+      "units_available": 24,
+      "min_threshold": 10,
+      "storage_center": "Central BloodBridge Hub",
+      "status": "Healthy",
+      "updated_by": "System Seed",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "blood_group": "A-",
+      "units_available": 6,
+      "min_threshold": 8,
+      "storage_center": "Central BloodBridge Hub",
+      "status": "Low",
+      "updated_by": "System Seed",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "blood_group": "B+",
+      "units_available": 18,
+      "min_threshold": 10,
+      "storage_center": "Metro Trauma Blood Center",
+      "status": "Healthy",
+      "updated_by": "System Seed",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "blood_group": "B-",
+      "units_available": 4,
+      "min_threshold": 6,
+      "storage_center": "Metro Trauma Blood Center",
+      "status": "Low",
+      "updated_by": "System Seed",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "blood_group": "AB+",
+      "units_available": 12,
+      "min_threshold": 6,
+      "storage_center": "St. Jude Regional Bank",
+      "status": "Healthy",
+      "updated_by": "System Seed",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "blood_group": "AB-",
+      "units_available": 2,
+      "min_threshold": 5,
+      "storage_center": "St. Jude Regional Bank",
+      "status": "Critical",
+      "updated_by": "System Seed",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "blood_group": "O+",
+      "units_available": 28,
+      "min_threshold": 12,
+      "storage_center": "Central BloodBridge Hub",
+      "status": "Healthy",
+      "updated_by": "System Seed",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "blood_group": "O-",
+      "units_available": 3,
+      "min_threshold": 10,
+      "storage_center": "Metro Trauma Blood Center",
+      "status": "Critical",
+      "updated_by": "System Seed",
+      "updated_at": "2026-12-22T14:24:43Z"
+    }
+  ],
+  "requests": [
+    {
+      "request_id": "req-1001",
+      "recipient_id": "usr-recip-001",
+      "recipient_name": "City General Hospital",
+      "hospital_name": "City General Trauma ICU",
+      "blood_group": "O-",
+      "units_requested": 2,
+      "urgency": "Critical",
+      "status": "Pending",
+      "notes": "Emergency surgical trauma admission requiring universal O- packed RBCs.",
+      "created_at": "2026-12-22T14:24:43Z",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "request_id": "req-1002",
+      "recipient_id": "usr-recip-002",
+      "recipient_name": "St. Jude Trauma Care",
+      "hospital_name": "St. Jude Cardiac Wing",
+      "blood_group": "A+",
+      "units_requested": 3,
+      "urgency": "Urgent",
+      "status": "Approved",
+      "notes": "Scheduled cardiothoracic surgery backup.",
+      "created_at": "2026-12-22T14:24:43Z",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "request_id": "req-1003",
+      "recipient_id": "usr-recip-001",
+      "recipient_name": "City General Hospital",
+      "hospital_name": "City General Hematology",
+      "blood_group": "B+",
+      "units_requested": 2,
+      "urgency": "Normal",
+      "status": "Fulfilled",
+      "notes": "Routine transfusion ward allocation.",
+      "fulfilled_by": "System Seed",
+      "created_at": "2026-12-22T14:24:43Z",
+      "updated_at": "2026-12-22T14:24:43Z"
+    }
+  ],
+  "donations": [
+    {
+      "donation_id": "don-2001",
+      "donor_id": "usr-donor-001",
+      "donor_name": "Ananya Rao",
+      "blood_group": "O-",
+      "units": 1,
+      "scheduled_date": "2026-12-23",
+      "center_name": "Central BloodBridge Hub",
+      "status": "Scheduled",
+      "notes": "Responding to O- critical stock alert.",
+      "created_at": "2026-12-22T14:24:43Z",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "donation_id": "don-2002",
+      "donor_id": "usr-donor-002",
+      "donor_name": "Rohan Kulkarni",
+      "blood_group": "A+",
+      "units": 1,
+      "scheduled_date": "2026-12-26",
+      "center_name": "Metro Trauma Blood Center",
+      "status": "Scheduled",
+      "notes": "Quarterly voluntary whole blood donation.",
+      "created_at": "2026-12-22T14:24:43Z",
+      "updated_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "donation_id": "don-2003",
+      "donor_id": "usr-donor-003",
+      "donor_name": "Meera Nair",
+      "blood_group": "B+",
+      "units": 1,
+      "scheduled_date": "2026-12-22",
+      "center_name": "Northside Donor Clinic",
+      "status": "Completed",
+      "notes": "Completed donation verified at clinic.",
+      "created_at": "2026-12-22T14:24:43Z",
+      "updated_at": "2026-12-22T14:24:43Z"
+    }
+  ],
+  "notifications": [
+    {
+      "notification_id": "notif-3001",
+      "event_type": "LOW_STOCK_ALERT",
+      "subject": "[BloodBridge] Critical Stock Alert: O- (3 units remaining)",
+      "message": "Blood group O- at Metro Trauma Blood Center is critically low (3 units vs threshold 10). Eligible O- donors are encouraged to schedule a donation.",
+      "blood_group": "O-",
+      "delivery_mode": "local_simulation",
+      "sns_message_id": "sim-sns-seed-0001",
+      "created_at": "2026-12-22T14:24:43Z"
+    },
+    {
+      "notification_id": "notif-3002",
+      "event_type": "EMERGENCY_BLOOD_REQUEST",
+      "subject": "[BloodBridge] CRITICAL Blood Request: 2 units of O-",
+      "message": "City General Trauma ICU submitted a Critical request (req-1001) for 2 units of O-.",
+      "blood_group": "O-",
+      "delivery_mode": "local_simulation",
+      "sns_message_id": "sim-sns-seed-0002",
+      "created_at": "2026-12-22T14:24:43Z"
+    }
+  ]
+}

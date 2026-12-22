@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}SNS Emergency Alerts{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="eyebrow">AMAZON SNS INTEGRATION</div>
+    <h1>Emergency Alerts &amp; Notification Feed</h1>
+    <p class="muted">
+      Mode: <strong>{{ 'Live Amazon SNS Publishing' if app_mode == 'aws' else 'Local SNS Simulation (Persisted in instance/demo_data.json)' }}</strong>
+    </p>
+  </div>
+</div>
+
+{% if current_user.role == 'admin' %}
+<section class="card mb-2" id="broadcastCard">
+  <div class="card-head">
+    <h2>Dispatch Emergency Blood Alert</h2>
+    <p class="muted">Publish an immediate alert to the BloodBridge SNS topic (or local simulation channel).</p>
+  </div>
+  <form id="broadcastForm" class="form-grid" onsubmit="submitBroadcast(event)">
+    <div class="form-group">
+      <label for="alertBloodGroup">Target Blood Group</label>
+      <select id="alertBloodGroup" required>
+        <option value="ALL">ALL Blood Groups</option>
+        {% for bg in blood_groups %}
+          <option value="{{ bg }}">{{ bg }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="alertSubject">Alert Subject</label>
+      <input type="text" id="alertSubject" required minlength="4" maxlength="100" placeholder="Urgent O- Donors Needed at Central Hub">
+    </div>
+    <div class="form-group full-span">
+      <label for="alertMessage">Broadcast Message</label>
+      <textarea id="alertMessage" rows="3" required minlength="10" maxlength="600" placeholder="Provide hospital location, required units, and contact instructions for donors."></textarea>
+    </div>
+    <div class="form-group full-span">
+      <button type="submit" class="btn btn-primary">Publish SNS Emergency Alert</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-head">
+    <h2>Notification Audit Trail</h2>
+    <p class="muted">Every emergency request, low-stock threshold breach, and donation update is recorded here.</p>
+  </div>
+  {% if notifications %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Event Type</th>
+            <th>Blood Group</th>
+            <th>Subject &amp; Message</th>
+            <th>Delivery Mode</th>
+            <th>SNS Message ID</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for n in notifications %}
+            <tr>
+              <td><span class="event-tag">{{ n.event_type }}</span></td>
+              <td><span class="blood-tag">{{ n.blood_group }}</span></td>
+              <td>
+                <strong>{{ n.subject }}</strong>
+                <div class="muted small-text">{{ n.message }}</div>
+              </td>
+              <td>
+                <span class="status-pill {{ 'status-healthy' if n.delivery_mode == 'aws_sns' else 'don-scheduled' }}">
+                  {{ n.delivery_mode }}
+                </span>
+              </td>
+              <td><code>{{ n.sns_message_id }}</code></td>
+              <td class="small-text muted">{{ n.created_at }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted empty-state">No notifications published yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

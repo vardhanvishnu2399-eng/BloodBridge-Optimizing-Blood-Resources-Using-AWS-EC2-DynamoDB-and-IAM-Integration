@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% block title %}Centralized Blood Resource Platform{% endblock %}
+
+{% block content %}
+{% if critical_groups %}
+<div class="emergency-ribbon" role="status">
+  <div class="emergency-dot"></div>
+  <div>
+    <strong>Critical Stock Notice:</strong>
+    Blood groups <code>{{ critical_groups|join(', ') }}</code> are currently below safe clinical thresholds.
+    {% if current_user and current_user.role == 'donor' %}
+      <a href="{{ url_for('donors_page') }}#scheduleCard" class="ribbon-link">Schedule an urgent donation &rarr;</a>
+    {% elif not current_user %}
+      <a href="{{ url_for('register_page') }}" class="ribbon-link">Register as a donor to help &rarr;</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<section class="hero-card hero-3d-stage home-section" id="sec-overview">
+  <canvas id="ai3dCanvas" class="hero-ai-canvas" aria-hidden="true"></canvas>
+  <div class="hero-copy">
+    <div class="eyebrow">AI-Driven 3D Cloud Healthcare Mesh</div>
+    <h1>Optimize Every Blood Unit. Respond in Seconds.</h1>
+    <p class="hero-lead">
+      BloodBridge connects hospitals, blood banks, and voluntary donors on a unified platform
+      backed by Amazon EC2, DynamoDB atomic transactions, least-privilege IAM instance profiles,
+      and instant Amazon SNS emergency alerts.
+    </p>
+    <div class="hero-cta">
+      {% if current_user %}
+        <a href="{{ url_for('dashboard_page') }}" class="btn btn-primary btn-lg">Open Dashboard</a>
+        <a href="{{ url_for('requests_page') }}" class="btn btn-outline btn-lg">Manage Requests</a>
+      {% else %}
+        <a href="{{ url_for('register_page') }}" class="btn btn-primary btn-lg">Join as Donor / Hospital</a>
+        <a href="{{ url_for('login_page') }}" class="btn btn-outline btn-lg">Sign In to Portal</a>
+        {% if not admin_exists %}
+          <a href="{{ url_for('setup_admin_page') }}" class="btn btn-ghost btn-lg">Initial Admin Setup</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-star-slot" id="heroStarSlot" aria-hidden="true">
+    <canvas id="heroStarCanvas" class="hero-star-canvas" width="220" height="220"></canvas>
+  </div>
+  <div class="hero-stats">
+    <div class="kpi-box">
+      <span class="kpi-label">Available Units</span>
+      <strong class="kpi-value">{{ total_units }}</strong>
+      <span class="kpi-sub">Across 8 ABO/Rh groups</span>
+    </div>
+    <div class="kpi-box">
+      <span class="kpi-label">Open Requests</span>
+      <strong class="kpi-value">{{ open_requests }}</strong>
+      <span class="kpi-sub">Pending &amp; approved queue</span>
+    </div>
+    <div class="kpi-box">
+      <span class="kpi-label">Active Donors</span>
+      <strong class="kpi-value">{{ available_donors }}</strong>
+      <span class="kpi-sub">Ready for dispatch</span>
+    </div>
+    <div class="kpi-box {{ 'kpi-alert' if critical_groups else '' }}">
+      <span class="kpi-label">Critical Stock</span>
+      <strong class="kpi-value">{{ critical_groups|length }}</strong>
+      <span class="kpi-sub">{{ critical_groups|join(', ') if critical_groups else 'All groups stable' }}</span>
+    </div>
+  </div>
+</section>
+
+<section class="section home-section" id="sec-inventory">
+  <div class="section-head">
+    <div>
+      <h2>Live Blood Bank Inventory Snapshot</h2>
+      <p class="muted">Real-time unit availability synchronized with {{ 'Amazon DynamoDB' if app_mode == 'aws' else 'Local Persistent Store' }}.</p>
+    </div>
+    {% if current_user %}
+      <a href="{{ url_for('inventory_page') }}" class="btn btn-outline btn-sm">Edit &amp; Full View</a>
+    {% endif %}
+  </div>
+  <div class="blood-grid">
+    {% for item in inventory %}
+      {% set pct = ((item.units_available / (item.min_threshold * 2)) * 100)|round|int %}
+      {% set clamped_pct = 100 if pct > 100 else (6 if pct < 6 and item.units_available > 0 else pct) %}
+      <article class="blood-card status-border-{{ item.status|lower }}">
+        <div class="blood-card-top">
+          <span class="blood-badge">{{ item.blood_group }}</span>
+          <span class="status-pill status-{{ item.status|lower }}">{{ item.status }}</span>
+        </div>
+        <div class="blood-units">{{ item.units_available }} <span>units</span></div>
+        <div class="stock-meter" aria-hidden="true">
+          <div class="stock-meter-fill fill-{{ item.status|lower }}" style="width: {{ clamped_pct }}%"></div>
+        </div>
+        <div class="blood-meta">
+          <span>Min threshold: {{ item.min_threshold }} units</span>
+          <span>{{ item.storage_center }}</span>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section grid-3 home-section" id="sec-architecture">
+  <div class="feature-card">
+    <div class="feature-icon">EC2 + Nginx</div>
+    <h3>HTTPS Gateway &amp; IAM Auth</h3>
+    <p>Flask runs behind Gunicorn and Nginx TLS termination on Amazon EC2, using attached IAM instance profiles with zero hardcoded AWS keys.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">DynamoDB</div>
+    <h3>Atomic Resource Transactions</h3>
+    <p>Request fulfillment and donation verification execute atomically via <code>TransactWriteItems</code>, preventing overselling or stale inventory.</p>
+  </div>
+  <div class="feature-card">
+    <div class="feature-icon">Amazon SNS</div>
+    <h3>Emergency Alert Broadcasts</h3>
+    <p>Critical blood requests and low-stock drops trigger instant SNS alerts to coordinate rapid donor response across blood centers.</p>
+  </div>
+</section>
+
+<section class="section card compat-banner home-section" id="sec-compatibility">
+  <div class="row-between wrap-gap">
+    <div>
+      <div class="eyebrow">RESOURCE OPTIMIZATION</div>
+      <h2>Instant Blood Compatibility Lookup</h2>
+      <p class="muted">Check which donor blood groups can safely fulfill a recipient transfusion right now.</p>
+    </div>
+    <div class="inline-controls">
+      <select id="homeCompatSelect" onchange="lookupCompatibility(this.value, 'homeCompatResults')">
+        {% for bg in blood_groups %}
+          <option value="{{ bg }}">{{ bg }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" class="btn btn-primary btn-sm" onclick="lookupCompatibility(document.getElementById('homeCompatSelect').value, 'homeCompatResults')">Find Matches</button>
+    </div>
+  </div>
+  <div id="homeCompatResults" class="compat-results"></div>
+</section>
+
+<!-- Clinical & AWS Reference Hub -->
+<section class="section home-section" id="sec-reference">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">CLINICAL &amp; CLOUD REFERENCE GUIDE</div>
+      <h2>Blood Resource Standards, Eligibility &amp; AWS Telemetry</h2>
+      <p class="muted">Essential clinical blood banking parameters, universal transfusion rules, and live SNS alert status on one page.</p>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="card">
+      <div class="card-head">
+        <h3>Donor Eligibility &amp; Storage Reference</h3>
+        <p class="muted">Standard clinical blood bank thresholds used by BloodBridge.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Component / Rule</th>
+              <th>Clinical Standard</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Whole Blood Interval</strong></td>
+              <td><code>56 Days</code></td>
+              <td>Minimum recovery window between donations</td>
+            </tr>
+            <tr>
+              <td><strong>Red Blood Cells (RBC)</strong></td>
+              <td><code>35–42 Days</code></td>
+              <td>Refrigerated storage at 1°C – 6°C</td>
+            </tr>
+            <tr>
+              <td><strong>Platelets</strong></td>
+              <td><code>5 Days</code></td>
+              <td>Agitated storage at 20°C – 24°C</td>
+            </tr>
+            <tr>
+              <td><strong>Fresh Frozen Plasma</strong></td>
+              <td><code>12 Months</code></td>
+              <td>Stored frozen at &le; -18°C</td>
+            </tr>
+            <tr>
+              <td><strong>Universal RBC Donor / Recip.</strong></td>
+              <td><code>O-</code> / <code>AB+</code></td>
+              <td>O- critical for uncrossmatched trauma</td>
+            </tr>
+            <tr>
+              <td><strong>Hemoglobin / Age Criteria</strong></td>
+              <td><code>&ge;12.5 g/dL · 18–65 yrs</code></td>
+              <td>Minimum weight &ge; 50 kg (110 lbs)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head row-between">
+        <div>
+          <h3>Live SNS Alert Feed &amp; Coverage</h3>
+          <p class="muted">Open demand coverage: <strong>{{ insights.coverage_pct }}%</strong> ({{ insights.total_units }}u stock vs {{ insights.open_units }}u requested)</p>
+        </div>
+        {% if current_user %}
+          <a href="{{ url_for('notifications_page') }}" class="btn btn-ghost btn-sm">All Alerts &rarr;</a>
+        {% endif %}
+      </div>
+
+      <div class="aws-flow-strip mb-2">
+        <span class="compat-chip">HTTPS (Nginx)</span> &rarr;
+        <span class="compat-chip">EC2 + Flask</span> &rarr;
+        <span class="compat-chip">IAM Role</span> &rarr;
+        <span class="compat-chip exact">DynamoDB + SNS</span>
+      </div>
+
+      {% if notifications %}
+        <ul class="notif-list">
+          {% for n in notifications %}
+            <li class="notif-item">
+              <div class="row-between">
+                <span class="event-tag">{{ n.event_type }}</span>
+                <span class="blood-tag">{{ n.blood_group }}</span>
+              </div>
+              <strong>{{ n.subject }}</strong>
+              <p class="muted small-text">{{ n.message }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted empty-state">No emergency alerts published yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section card donate-3d-section home-section" id="sec-donate">
+  <div class="donate-3d-grid">
+    <div class="donate-3d-stage">
+      <div class="donate-3d-emblem" aria-label="3D Blood Donation Symbol">
+        <svg class="donate-3d-svg" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="drop3dGrad" cx="36%" cy="32%" r="68%">
+              <stop offset="0%" stop-color="#ff6b6b"/>
+              <stop offset="32%" stop-color="#e60012"/>
+              <stop offset="78%" stop-color="#a8000c"/>
+              <stop offset="100%" stop-color="#5c0006"/>
+            </radialGradient>
+            <linearGradient id="cross3dGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#fee2e2"/>
+            </linearGradient>
+            <linearGradient id="hand3dGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="55%" stop-color="#e2e8f0"/>
+              <stop offset="100%" stop-color="#cbd5e1"/>
+            </linearGradient>
+            <filter id="dropShadow3d" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#991b1b" flood-opacity="0.35"/>
+            </filter>
+          </defs>
+
+          <circle cx="110" cy="96" r="76" fill="#fecaca" fill-opacity="0.22"/>
+
+          <g filter="url(#dropShadow3d)">
+            <path d="M110 22C110 22 62 77 62 114C62 140.5 83.5 162 110 162C136.5 162 158 140.5 158 114C158 77 110 22 110 22Z" fill="url(#drop3dGrad)"/>
+            <ellipse cx="90" cy="100" rx="10" ry="22" transform="rotate(-18 90 100)" fill="#ffffff" fill-opacity="0.48"/>
+            <circle cx="85" cy="76" r="4" fill="#ffffff" fill-opacity="0.55"/>
+          </g>
+
+          <g class="donate-3d-cross">
+            <rect x="103" y="92" width="14" height="40" rx="4" fill="#7f1d1d" fill-opacity="0.35" transform="translate(2,3)"/>
+            <rect x="90" y="105" width="40" height="14" rx="4" fill="#7f1d1d" fill-opacity="0.35" transform="translate(2,3)"/>
+            <rect x="103" y="92" width="14" height="40" rx="4" fill="url(#cross3dGrad)"/>
+            <rect x="90" y="105" width="40" height="14" rx="4" fill="url(#cross3dGrad)"/>
+          </g>
+
+          <path d="M40 156C40 148 48 144 56 148L86 164C95 169 102 173 110 173C118 173 125 169 134 164L164 148C172 144 180 148 180 156C180 162 176 167 169 171L134 190C125 195 117 197 110 197C103 197 95 195 86 190L51 171C44 167 40 162 40 156Z" fill="url(#hand3dGrad)" stroke="#dc2626" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M72 178C86 186 98 190 110 190C122 190 134 186 148 178" stroke="#fca5a5" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="donate-3d-pedestal" aria-hidden="true"></div>
+    </div>
+
+    <div class="donate-3d-copy">
+      <div class="eyebrow">SAVE A LIFE TODAY</div>
+      <h2>Be the Bridge. Donate Blood.</h2>
+      <p class="muted">
+        One whole-blood donation can save up to three lives. Schedule your slot at any BloodBridge hub
+        or respond to live emergency alerts synchronized via Amazon DynamoDB and SNS.
+      </p>
+      <div class="hero-cta">
+        {% if current_user and current_user.role == 'donor' %}
+          <a href="{{ url_for('donors_page') }}#scheduleCard" class="btn btn-primary btn-lg">Schedule Donation Now</a>
+        {% elif current_user %}
+          <a href="{{ url_for('donors_page') }}" class="btn btn-primary btn-lg">View Donor Network</a>
+        {% else %}
+          <a href="{{ url_for('register_page') }}" class="btn btn-primary btn-lg">Become a Blood Donor</a>
+          <a href="{{ url_for('login_page') }}" class="btn btn-outline btn-lg">Donor Sign In</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const sel = document.getElementById("homeCompatSelect");
+    if (sel) lookupCompatibility(sel.value, "homeCompatResults");
+  });
+</script>
+{% endblock %}

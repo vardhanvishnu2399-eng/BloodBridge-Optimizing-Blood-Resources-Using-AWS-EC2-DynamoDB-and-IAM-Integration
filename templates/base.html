@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}BloodBridge{% endblock %} | AWS Blood Resource Optimization</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/bloodbridge-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=8">
+</head>
+<body data-mode="{{ app_mode }}" data-role="{{ current_user.role if current_user else 'guest' }}">
+  <script>
+    if (localStorage.getItem("bb_theme") === "black") {
+      document.body.classList.add("theme-black");
+    }
+  </script>
+  <canvas id="bloodDropCanvas" class="blood-drop-canvas no-print" aria-hidden="true"></canvas>
+  <canvas id="bloodSplashCanvas" class="blood-splash-canvas no-print" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <aside class="sidebar no-print" id="appSidebar" aria-label="Primary Navigation">
+      <div class="sidebar-top">
+        <a href="{{ url_for('index') }}" class="brand">
+          <img src="{{ url_for('static', filename='images/bloodbridge-logo.svg') }}" alt="BloodBridge Logo" class="brand-logo">
+          <div class="brand-text">
+            <span class="brand-name">BloodBridge</span>
+            <span class="brand-tag">EC2 · DynamoDB · IAM · SNS</span>
+          </div>
+        </a>
+        <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Close Menu">&times;</button>
+      </div>
+
+      <div class="sidebar-section-label">Home Headlines</div>
+      <nav class="nav-links" id="navLinks">
+        <a href="{{ url_for('index') }}#sec-overview" class="nav-link nav-section-link {% if request.endpoint == 'index' %}active{% endif %}" data-section="sec-overview">Home Overview</a>
+        <a href="{{ url_for('index') }}#sec-inventory" class="nav-link nav-section-link" data-section="sec-inventory">Live Inventory</a>
+        <a href="{{ url_for('index') }}#sec-architecture" class="nav-link nav-section-link" data-section="sec-architecture">Cloud &amp; AWS</a>
+        <a href="{{ url_for('index') }}#sec-compatibility" class="nav-link nav-section-link" data-section="sec-compatibility">Compatibility</a>
+        <a href="{{ url_for('index') }}#sec-reference" class="nav-link nav-section-link" data-section="sec-reference">Medical Reference</a>
+        <a href="{{ url_for('index') }}#sec-donate" class="nav-link nav-section-link" data-section="sec-donate">Donate 3D</a>
+
+        <div class="sidebar-section-label">Workspace Portals</div>
+        {% if current_user %}
+          <a href="{{ url_for('dashboard_page') }}" class="nav-link {% if request.endpoint == 'dashboard_page' %}active{% endif %}">Dashboard</a>
+          <a href="{{ url_for('inventory_page') }}" class="nav-link {% if request.endpoint == 'inventory_page' %}active{% endif %}">Manage Inventory</a>
+          <a href="{{ url_for('requests_page') }}" class="nav-link {% if request.endpoint == 'requests_page' %}active{% endif %}">Blood Requests</a>
+          <a href="{{ url_for('donors_page') }}" class="nav-link {% if request.endpoint == 'donors_page' %}active{% endif %}">Donor Schedule</a>
+          <a href="{{ url_for('notifications_page') }}" class="nav-link {% if request.endpoint == 'notifications_page' %}active{% endif %}">SNS Alerts</a>
+        {% else %}
+          <a href="{{ url_for('login_page') }}" class="nav-link {% if request.endpoint == 'login_page' %}active{% endif %}">Sign In</a>
+          <a href="{{ url_for('register_page') }}" class="nav-link {% if request.endpoint == 'register_page' %}active{% endif %}">Register</a>
+          {% if not admin_exists %}
+            <a href="{{ url_for('setup_admin_page') }}" class="nav-link {% if request.endpoint == 'setup_admin_page' %}active{% endif %}">Admin Setup</a>
+          {% endif %}
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-bottom">
+        <span class="mode-pill {{ 'mode-aws' if app_mode == 'aws' else 'mode-local' }}" title="Active Storage Mode">
+          <span class="dot"></span>
+          {{ 'AWS Mode' if app_mode == 'aws' else 'Local Demo Mode' }}
+        </span>
+        <button type="button" id="themeToggleBtn" class="btn btn-outline btn-xs" onclick="toggleTheme()" title="Switch White / 3D Black Theme">
+          Dark Theme
+        </button>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop no-print" id="sidebarBackdrop"></div>
+
+    <div class="app-main">
+      <header class="topbar no-print">
+        <div class="topbar-inner">
+          <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle Navigation" aria-expanded="false">
+            <span></span><span></span><span></span>
+          </button>
+          <div class="topbar-context">
+            <span class="topbar-crumb">{% block page_label %}BloodBridge Portal{% endblock %}</span>
+          </div>
+          <div class="nav-actions">
+            {% if current_user %}
+              <div class="user-chip">
+                <span class="role-badge role-{{ current_user.role }}">{{ current_user.role|title }}</span>
+                <span class="user-name">{{ current_user.full_name }}</span>
+              </div>
+              <a href="{{ url_for('logout_page') }}" class="btn btn-ghost btn-sm">Sign Out</a>
+            {% else %}
+              <a href="{{ url_for('login_page') }}" class="btn btn-ghost btn-sm">Sign In</a>
+              <a href="{{ url_for('register_page') }}" class="btn btn-primary btn-sm">Register</a>
+            {% endif %}
+          </div>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <div class="container">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              <div class="flash-stack">
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ category }}">
+                    <span>{{ message }}</span>
+                    <button type="button" class="alert-close" onclick="this.parentElement.remove()" aria-label="Dismiss">&times;</button>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          {% endwith %}
+
+          {% block content %}{% endblock %}
+        </div>
+      </main>
+
+      <footer class="footer">
+        <div class="container footer-inner">
+          <div>
+            <strong>BloodBridge</strong> — Optimizing Blood Resources Using AWS EC2, DynamoDB, IAM &amp; SNS
+          </div>
+          <div class="footer-meta">
+            Region: <code>{{ aws_region }}</code> · Mode: <code>{{ app_mode|upper }}</code> · HTTPS Ready via Nginx
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/script.js') }}?v=8"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
