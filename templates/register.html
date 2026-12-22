@@ -6,14 +6,14 @@
   <div class="card auth-card wide">
     <div class="card-head">
       <h1>Create a BloodBridge Account</h1>
-      <p class="muted">Register as a voluntary Blood Donor or Hospital/Recipient. Administrator accounts are created only via protected initial setup.</p>
+      <p class="muted">Register as a Blood Donor or Recipient / Hospital. Your username and password are saved securely in the website.</p>
     </div>
 
-    <form method="POST" action="{{ url_for('register_page') }}" class="form-grid" id="registerForm">
+    <form method="POST" action="{{ url_for('register_page') }}" class="form-grid" id="registerForm" autocomplete="on">
       <div class="form-group">
-        <label for="role">Account Role</label>
+        <label for="role">Account Type</label>
         <select id="role" name="role" required>
-          <option value="donor">Blood Donor</option>
+          <option value="donor">Blood Donor (Commoner)</option>
           <option value="recipient">Recipient / Hospital</option>
         </select>
       </div>
@@ -25,17 +25,21 @@
           {% endfor %}
         </select>
       </div>
-      <div class="form-group full-span">
-        <label for="full_name">Full Name / Hospital Organization</label>
-        <input type="text" id="full_name" name="full_name" required minlength="2" maxlength="100" placeholder="e.g., Priya Sharma or Metro Trauma Center">
+      <div class="form-group">
+        <label for="full_name">Full Name / Organization</label>
+        <input type="text" id="full_name" name="full_name" required minlength="2" maxlength="100" placeholder="e.g., Priya Sharma" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" required minlength="3" maxlength="40" pattern="[A-Za-z0-9_.-]{3,40}" placeholder="e.g., priya_donor" autocomplete="username">
       </div>
       <div class="form-group">
         <label for="email">Email Address</label>
-        <input type="email" id="email" name="email" required placeholder="name@example.org">
+        <input type="email" id="email" name="email" required placeholder="name@example.org" autocomplete="email">
       </div>
       <div class="form-group">
         <label for="phone">Contact Phone</label>
-        <input type="text" id="phone" name="phone" required placeholder="+1-555-0199">
+        <input type="text" id="phone" name="phone" required placeholder="+1-555-0199" autocomplete="tel">
       </div>
       <div class="form-group">
         <label for="city">City</label>
@@ -44,17 +48,17 @@
       <div class="form-group">
         <label for="password">Password (min 8 chars)</label>
         <div class="password-wrap">
-          <input type="password" id="password" name="password" required minlength="8" maxlength="128" placeholder="At least 8 characters">
+          <input type="password" id="password" name="password" required minlength="8" maxlength="128" placeholder="At least 8 characters" autocomplete="new-password">
           <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('password', this)">Show</button>
         </div>
       </div>
       <div class="form-group full-span">
-        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+        <button type="submit" class="btn btn-primary btn-block">Save Account &amp; Register</button>
       </div>
     </form>
 
     <div class="auth-footer">
-      Already registered? <a href="{{ url_for('login_page') }}">Sign in</a>
+      Already have a saved account? <a href="{{ url_for('login_page') }}">Sign in</a>
     </div>
   </div>
 </div>

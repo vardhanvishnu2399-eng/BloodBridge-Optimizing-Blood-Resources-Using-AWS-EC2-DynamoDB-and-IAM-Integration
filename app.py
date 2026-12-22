@@ -81,6 +81,7 @@ BLOOD_CENTERS = [
 ]
 
 EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+USERNAME_REGEX = re.compile(r"^[a-z0-9_.-]{3,40}$")
 PHONE_REGEX = re.compile(r"^[0-9+\-\s()]{7,20}$")
 
 
@@ -277,6 +278,16 @@ def validate_email(email: Any) -> str:
     return clean
 
 
+def validate_username(username: Any, fallback_email: str = "") -> str:
+    raw = str(username or "").strip().lower()
+    if not raw and fallback_email:
+        prefix = re.sub(r"[^a-z0-9_.-]", "", fallback_email.split("@")[0].lower())
+        raw = (prefix[:32] if len(prefix) >= 3 else f"user_{uuid.uuid4().hex[:6]}")
+    if not raw or not USERNAME_REGEX.match(raw):
+        raise ValidationError("Username must be 3-40 characters (letters, numbers, ., _, -).")
+    return raw
+
+
 def validate_password(password: Any) -> str:
     pw = str(password or "")
     if len(pw) < 8 or len(pw) > 128:
@@ -396,6 +407,7 @@ class BloodBridgeEngine:
             "users": [
                 {
                     "user_id": "usr-donor-001",
+                    "username": "ananya",
                     "email": "ananya.donor@bloodbridge.org",
                     "full_name": "Ananya Rao",
                     "role": "donor",
@@ -410,6 +422,7 @@ class BloodBridgeEngine:
                 },
                 {
                     "user_id": "usr-donor-002",
+                    "username": "rohan",
                     "email": "rohan.donor@bloodbridge.org",
                     "full_name": "Rohan Kulkarni",
                     "role": "donor",
@@ -424,6 +437,7 @@ class BloodBridgeEngine:
                 },
                 {
                     "user_id": "usr-donor-003",
+                    "username": "meera",
                     "email": "meera.donor@bloodbridge.org",
                     "full_name": "Meera Nair",
                     "role": "donor",
@@ -438,6 +452,7 @@ class BloodBridgeEngine:
                 },
                 {
                     "user_id": "usr-recip-001",
+                    "username": "cityhospital",
                     "email": "city.hospital@bloodbridge.org",
                     "full_name": "City General Hospital",
                     "role": "recipient",
@@ -452,6 +467,7 @@ class BloodBridgeEngine:
                 },
                 {
                     "user_id": "usr-recip-002",
+                    "username": "stjude",
                     "email": "stjude.trauma@bloodbridge.org",
                     "full_name": "St. Jude Trauma Care",
                     "role": "recipient",
@@ -750,10 +766,39 @@ class BloodBridgeEngine:
             self._handle_aws_error("get_user_by_email", exc)
             return None
 
+    def get_user_by_identifier(self, identifier: str) -> dict[str, Any] | None:
+        target = str(identifier or "").strip().lower()
+        if not target:
+            return None
+        if self.mode == "local":
+            for user in self._read_local_data()["users"]:
+                if (
+                    str(user.get("email", "")).lower() == target
+                    or str(user.get("username", "")).lower() == target
+                ):
+                    return dict(user)
+            return None
+        try:
+            users = self._scan_all(USERS_TABLE)
+            for user in users:
+                if (
+                    str(user.get("email", "")).lower() == target
+                    or str(user.get("username", "")).lower() == target
+                ):
+                    return user
+            return None
+        except BackendServiceError:
+            raise
+        except Exception as exc:
+            self._handle_aws_error("get_user_by_identifier", exc)
+            return None
+
     def create_user(self, payload: dict[str, Any]) -> dict[str, Any]:
         now = utc_now_iso()
+        username = validate_username(payload.get("username"), payload["email"])
         user_item = {
             "user_id": f"usr-{uuid.uuid4().hex[:10]}",
+            "username": username,
             "email": payload["email"],
             "full_name": payload["full_name"],
             "role": payload["role"],
@@ -772,6 +817,10 @@ class BloodBridgeEngine:
                 data = self._read_local_data()
                 if any(u["email"].lower() == user_item["email"].lower() for u in data["users"]):
                     raise ConflictError("An account with this email already exists.")
+                if payload.get("username") and any(
+                    str(u.get("username", "")).lower() == username for u in data["users"]
+                ):
+                    raise ConflictError("This username is already taken.")
                 if user_item["role"] == "admin" and any(u["role"] == "admin" for u in data["users"]):
                     raise ConflictError("An administrator account already exists.")
                 data["users"].append(user_item)
@@ -780,6 +829,8 @@ class BloodBridgeEngine:
 
         if self.get_user_by_email(user_item["email"]):
             raise ConflictError("An account with this email already exists.")
+        if payload.get("username") and self.get_user_by_identifier(username):
+            raise ConflictError("This username is already taken.")
         if user_item["role"] == "admin" and self.has_admin():
             raise ConflictError("An administrator account already exists.")
 
@@ -1791,15 +1842,22 @@ def login_page():
         return redirect(url_for("dashboard_page"))
 
     if request.method == "POST":
-        email = validate_email(request.form.get("email"))
+        identifier = str(
+            request.form.get("identifier") or request.form.get("email") or ""
+        ).strip()
         password = str(request.form.get("password") or "")
-        user = engine.get_user_by_email(email)
+        remember = request.form.get("remember") == "on"
+        if not identifier:
+            flash("Please enter your username or email.", "error")
+            return render_template("login.html", identifier=identifier), 400
+
+        user = engine.get_user_by_identifier(identifier)
         if not user or not check_password_hash(user.get("password_hash", ""), password):
-            flash("Invalid email or password.", "error")
-            return render_template("login.html"), 401
+            flash("Invalid username/email or password.", "error")
+            return render_template("login.html", identifier=identifier), 401
 
         session.clear()
-        session.permanent = True
+        session.permanent = remember or True
         session["user_id"] = user["user_id"]
         session["role"] = user["role"]
         flash(f"Welcome back, {user['full_name']}!", "success")
@@ -1808,7 +1866,7 @@ def login_page():
             return redirect(next_url)
         return redirect(url_for("dashboard_page"))
 
-    return render_template("login.html")
+    return render_template("login.html", identifier="")
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -1822,9 +1880,11 @@ def register_page():
             flash("Public registration is restricted to Donors and Recipients. Administrators require protected initial setup.", "error")
             return render_template("register.html"), 403
 
+        email = validate_email(request.form.get("email"))
         payload = {
+            "username": validate_username(request.form.get("username"), email),
             "full_name": validate_text(request.form.get("full_name"), "Full name / Organization", 2, 100),
-            "email": validate_email(request.form.get("email")),
+            "email": email,
             "password": validate_password(request.form.get("password")),
             "role": role,
             "blood_group": validate_blood_group(request.form.get("blood_group")),
@@ -2081,9 +2141,11 @@ def api_register():
             403,
         )
 
+    email = validate_email(body.get("email"))
     payload = {
+        "username": validate_username(body.get("username"), email),
         "full_name": validate_text(body.get("full_name"), "Full name", 2, 100),
-        "email": validate_email(body.get("email")),
+        "email": email,
         "password": validate_password(body.get("password")),
         "role": role,
         "blood_group": validate_blood_group(body.get("blood_group")),
@@ -2102,11 +2164,15 @@ def api_register():
 @app.route("/api/auth/login", methods=["POST"])
 def api_login():
     body = _json_body()
-    email = validate_email(body.get("email"))
+    identifier = str(
+        body.get("identifier") or body.get("email") or body.get("username") or ""
+    ).strip()
+    if not identifier:
+        raise ValidationError("Please provide a username or email address.")
     password = str(body.get("password") or "")
-    user = engine.get_user_by_email(email)
+    user = engine.get_user_by_identifier(identifier)
     if not user or not check_password_hash(user.get("password_hash", ""), password):
-        return jsonify({"error": "Invalid email or password."}), 401
+        return jsonify({"error": "Invalid username/email or password."}), 401
 
     session.clear()
     session.permanent = True

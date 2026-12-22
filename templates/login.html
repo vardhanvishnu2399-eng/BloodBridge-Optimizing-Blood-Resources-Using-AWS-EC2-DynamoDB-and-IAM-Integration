@@ -6,7 +6,7 @@
   <div class="card auth-card">
     <div class="card-head">
       <h1>Sign In to BloodBridge</h1>
-      <p class="muted">Access your role-based blood bank workspace.</p>
+      <p class="muted">Sign in with your saved username or email and password.</p>
     </div>
 
     {% if not admin_exists %}
@@ -15,10 +15,10 @@
       </div>
     {% endif %}
 
-    <form method="POST" action="{{ url_for('login_page', next=request.args.get('next', '')) }}" class="form-stack">
+    <form method="POST" action="{{ url_for('login_page', next=request.args.get('next', '')) }}" class="form-stack" autocomplete="on">
       <div class="form-group">
-        <label for="email">Email Address</label>
-        <input type="email" id="email" name="email" required placeholder="you@hospital.org" autocomplete="email">
+        <label for="identifier">Username or Email</label>
+        <input type="text" id="identifier" name="identifier" value="{{ identifier or '' }}" required placeholder="e.g., admin, ananya, or you@hospital.org" autocomplete="username">
       </div>
       <div class="form-group">
         <label for="password">Password</label>
@@ -27,40 +27,52 @@
           <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility('password', this)">Show</button>
         </div>
       </div>
+      <label class="checkbox-row">
+        <input type="checkbox" name="remember" checked>
+        <span>Keep me signed in (remember account session)</span>
+      </label>
       <button type="submit" class="btn btn-primary btn-block">Sign In</button>
     </form>
 
     <div class="auth-footer">
-      Need a Donor or Hospital Recipient account? <a href="{{ url_for('register_page') }}">Register here</a>
+      New donor or hospital user? <a href="{{ url_for('register_page') }}">Create a free account</a>
     </div>
   </div>
 
   {% if app_mode == 'local' %}
     <div class="card demo-panel">
       <div class="card-head">
-        <h2>Local Demo Accounts</h2>
-        <p class="muted">Pre-seeded accounts in <code>instance/demo_data.json</code> (Password: <code>BloodBridge@2026</code>).</p>
+        <h2>Saved Website Accounts</h2>
+        <p class="muted">Click any account below to fill its saved username &amp; password, or sign in with your own registered account.</p>
       </div>
       <div class="demo-account-list">
-        <button type="button" class="demo-account-btn" onclick="fillDemoLogin('ananya.donor@bloodbridge.org', 'BloodBridge@2026')">
-          <div>
-            <strong>Ananya Rao (Donor · O-)</strong>
-            <span>ananya.donor@bloodbridge.org</span>
-          </div>
-          <span class="role-badge role-donor">Donor</span>
-        </button>
-        <button type="button" class="demo-account-btn" onclick="fillDemoLogin('city.hospital@bloodbridge.org', 'BloodBridge@2026')">
-          <div>
-            <strong>City General Hospital (Recipient)</strong>
-            <span>city.hospital@bloodbridge.org</span>
-          </div>
-          <span class="role-badge role-recipient">Recipient</span>
-        </button>
         {% if admin_exists %}
-          <p class="muted small-note">Administrator account is active. Sign in with your configured admin credentials.</p>
+          <button type="button" class="demo-account-btn" onclick="fillDemoLogin('admin', 'Admin@BloodBridge2026')">
+            <div>
+              <strong>Administrator (<code>admin</code>)</strong>
+              <span>admin@bloodbridge.org · Password: <code>Admin@BloodBridge2026</code></span>
+            </div>
+            <span class="role-badge role-admin">Admin</span>
+          </button>
         {% else %}
           <a href="{{ url_for('setup_admin_page') }}" class="btn btn-outline btn-sm">Create Initial Admin Account</a>
         {% endif %}
+
+        <button type="button" class="demo-account-btn" onclick="fillDemoLogin('ananya', 'BloodBridge@2026')">
+          <div>
+            <strong>Ananya Rao · Donor (<code>ananya</code>)</strong>
+            <span>ananya.donor@bloodbridge.org · Password: <code>BloodBridge@2026</code></span>
+          </div>
+          <span class="role-badge role-donor">Donor</span>
+        </button>
+
+        <button type="button" class="demo-account-btn" onclick="fillDemoLogin('cityhospital', 'BloodBridge@2026')">
+          <div>
+            <strong>City General Hospital · Recipient (<code>cityhospital</code>)</strong>
+            <span>city.hospital@bloodbridge.org · Password: <code>BloodBridge@2026</code></span>
+          </div>
+          <span class="role-badge role-recipient">Recipient</span>
+        </button>
       </div>
     </div>
   {% endif %}

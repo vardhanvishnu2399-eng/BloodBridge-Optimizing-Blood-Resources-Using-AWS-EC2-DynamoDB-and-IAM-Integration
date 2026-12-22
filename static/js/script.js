@@ -811,14 +811,14 @@ function setButtonLoading(btn, loading, labelWhenDone) {
   }
 }
 
-/* Login helper for local demo accounts */
-function fillDemoLogin(email, password) {
-  const emailInput = document.getElementById("email");
+/* Login helper for saved website accounts */
+function fillDemoLogin(identifier, password) {
+  const idInput = document.getElementById("identifier") || document.getElementById("email");
   const pwInput = document.getElementById("password");
-  if (emailInput && pwInput) {
-    emailInput.value = email;
+  if (idInput && pwInput) {
+    idInput.value = identifier;
     pwInput.value = password;
-    showToast(`Filled credentials for ${email}. Click Sign In to continue.`, "success");
+    showToast(`Filled saved credentials for ${identifier}. Click Sign In to continue.`, "success");
   }
 }
 

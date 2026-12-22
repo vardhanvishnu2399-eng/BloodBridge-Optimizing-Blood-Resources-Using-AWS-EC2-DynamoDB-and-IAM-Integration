@@ -981,6 +981,21 @@ code {
   color: #334155;
 }
 
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.checkbox-row input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+  accent-color: var(--crimson);
+}
+
 input, select, textarea {
   width: 100%;
   padding: 0.58rem 0.78rem;

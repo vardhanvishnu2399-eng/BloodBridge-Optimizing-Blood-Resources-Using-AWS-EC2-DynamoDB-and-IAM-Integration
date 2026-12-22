@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}BloodBridge{% endblock %} | AWS Blood Resource Optimization</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/bloodbridge-logo.svg') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=8">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=9">
 </head>
 <body data-mode="{{ app_mode }}" data-role="{{ current_user.role if current_user else 'guest' }}">
   <script>
@@ -124,7 +124,7 @@
   </div>
 
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
-  <script src="{{ url_for('static', filename='js/script.js') }}?v=8"></script>
+  <script src="{{ url_for('static', filename='js/script.js') }}?v=9"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
